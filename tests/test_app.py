@@ -6,8 +6,9 @@ import torch
 
 gr = pytest.importorskip("gradio")  # demo-only dependency (requirements-demo.txt); absent on Colab
 
-from src.demo.app import answer_html, build_ui, explanation_html, neighbour_html, neighbour_items, question_choices, tile_items, truth_markdown
+from src.demo.app import answer_html, build_ui, explanation_html, mapping_markdown, neighbour_html, neighbour_items, question_choices, tile_items, truth_markdown
 from src.demo.predict import Demo, DemoAnswer, NeighbourCard
+from src.demo.rewrite import Mapping
 from tests.test_bundle import Echo, demo_settings, exported  # noqa: F401  (fixture)
 from tests.test_retrieval_index import rag_config, trained_run  # noqa: F401  (fixture)
 
@@ -71,3 +72,10 @@ def test_ui_builds_and_lists_the_bundle(demo):
     choices = question_choices(demo, img_id)
     assert choices[0][0].startswith("★ ") and {row for _, row in choices} == {q["row"] for q in demo.questions(img_id)}
     assert isinstance(build_ui(demo), gr.Blocks)
+
+
+def test_mapping_message_names_the_question_or_the_reason():
+    exact = mapping_markdown(Mapping(4, "Is there a road?", "exact"))
+    assert "“Is there a road?”" in exact and "exact match" in exact and "press **Ask**" in exact
+    assert "check it asks what you meant" in mapping_markdown(Mapping(4, "Is there a road?", "llm"))
+    assert mapping_markdown(Mapping(None, None, "none", "None fits.")) == "⚠ None fits."

@@ -146,3 +146,4 @@ demo_thumb_size: 128                   # training-tile thumbnails for the neighb
 demo_heatmap_alpha: 0.6                # occlusion overlay opacity in the app
 demo_llm_timeout_s: 15                 # live LLM calls in the app fail fast, then use the template
 demo_llm_max_retries: 0
+demo_rewrite_max_chars: 200            # free-form questions longer than this are refused

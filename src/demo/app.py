@@ -21,6 +21,7 @@ import gradio as gr  # noqa: E402
 import yaml  # noqa: E402
 
 from src.demo.predict import Demo, DemoAnswer, heatmap_overlay  # noqa: E402
+from src.demo.rewrite import Mapping, map_question  # noqa: E402
 
 SPLIT_LABELS = {"test": "Test (same region as training)", "test_phili": "Philadelphia (unseen city)"}
 TYPE_LABELS = {"presence": "presence", "comp": "comparison", "area": "area", "count": "count"}
@@ -97,6 +98,14 @@ def explanation_html(answer: DemoAnswer, show_writers: bool) -> str:
     return f'<div class="expl{" show" if show_writers else ""}">{spans}</div>{legend}'
 
 
+def mapping_markdown(mapping: Mapping) -> str:
+    """What the free-form box tells the user: the question it chose, or why it chose none."""
+    if mapping.row is None:
+        return f"⚠ {mapping.detail}"
+    how = "exact match" if mapping.how == "exact" else "chosen by the LLM; check it asks what you meant"
+    return f"**Interpreted as:** “{mapping.question}” ({how}). It is selected above: press **Ask**."
+
+
 def neighbour_html(answer: DemoAnswer) -> str:
     """The neighbours as a readable list: gallery captions are cut off at this width."""
     rows = "".join(f"<tr><td><b>#{n.rank}</b></td><td>{html.escape(n.question)}</td>"
@@ -140,8 +149,14 @@ def build_ui(demo: Demo) -> gr.Blocks:
                 heatmap_overlay(tile, answer.occlusion, alpha), explanation_html(answer, show_writers),
                 neighbour_items(answer), neighbour_html(answer), answer)
 
-    def rewrite(answer: DemoAnswer | None, show_writers: bool) -> str:
+    def redraw_explanation(answer: DemoAnswer | None, show_writers: bool) -> str:
         return explanation_html(answer, show_writers) if answer is not None else ""
+
+    def interpret(text: str, img_id: int | None) -> tuple[Any, str]:
+        if img_id is None:
+            return gr.update(), "⚠ Pick a tile first."
+        mapping = map_question(text, demo.questions(img_id), demo.client, demo.config["demo_rewrite_max_chars"])
+        return (gr.update(value=mapping.row) if mapping.row is not None else gr.update()), mapping_markdown(mapping)
 
     with gr.Blocks(title="Aerial VQA Demo", css=CSS, theme=gr.themes.Soft(primary_hue="sky")) as ui:
         gr.Markdown("## Explainable VQA on Aerial Images\nAsk a question about an aerial tile. See the model's "
@@ -159,6 +174,12 @@ def build_ui(demo: Demo) -> gr.Blocks:
                     question = gr.Dropdown(label="2 · Ask one of this tile's questions (★ = precomputed)",
                                            choices=[], interactive=True)
                     ask_button = gr.Button("Ask", variant="primary")
+                    free_text = gr.Textbox(
+                        label="Or type your own question" + ("" if demo.client else
+                                                             " (offline: only exact listed questions)"),
+                        placeholder="e.g. are there any houses here?", max_lines=2)
+                    interpret_button = gr.Button("Interpret")
+                    mapping_box = gr.Markdown()
                 with gr.Column(scale=2):
                     answer_box = gr.HTML()
                     with gr.Accordion("Show the true answer", open=False) as truth_panel:
@@ -181,7 +202,9 @@ def build_ui(demo: Demo) -> gr.Blocks:
         outputs = [answer_box, truth_panel, truth_box, tile_image, map_image, explanation_box, neighbours,
                    neighbour_box, answer_state]
         ask_button.click(ask, [question, show_writers], outputs)
-        show_writers.change(rewrite, [answer_state, show_writers], explanation_box)
+        show_writers.change(redraw_explanation, [answer_state, show_writers], explanation_box)
+        interpret_button.click(interpret, [free_text, current_tile], [question, mapping_box])
+        free_text.submit(interpret, [free_text, current_tile], [question, mapping_box])
     return ui
 
 
