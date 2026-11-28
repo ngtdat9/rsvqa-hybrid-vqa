@@ -6,7 +6,7 @@ import torch
 
 gr = pytest.importorskip("gradio")  # demo-only dependency (requirements-demo.txt); absent on Colab
 
-from src.demo.app import answer_html, build_ui, explanation_html, neighbour_items, question_choices, tile_items, truth_markdown
+from src.demo.app import answer_html, build_ui, explanation_html, neighbour_html, neighbour_items, question_choices, tile_items, truth_markdown
 from src.demo.predict import Demo, DemoAnswer, NeighbourCard
 from tests.test_bundle import Echo, demo_settings, exported  # noqa: F401  (fixture)
 from tests.test_retrieval_index import rag_config, trained_run  # noqa: F401  (fixture)
@@ -51,6 +51,11 @@ def test_explanation_marks_who_wrote_what_only_when_asked():
 
 def test_neighbour_items_skip_missing_thumbnails():
     assert neighbour_items(make_answer()) == [("/x/3.jpg", "#1 · true answer 0 · How many buildings are there?")]
+
+
+def test_neighbour_list_shows_every_neighbour_in_full():
+    listed = neighbour_html(make_answer(neighbours=[NeighbourCard(1, 3, "Is a <b> road present?", "yes", None)]))
+    assert "<b>#1</b>" in listed and "Is a &lt;b&gt; road present?" in listed and "true answer <b>yes</b>" in listed
 
 
 @pytest.fixture

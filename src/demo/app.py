@@ -42,6 +42,8 @@ CSS = """
 .show .seg.llm { background: rgba(240,200,60,.28); }
 .show .seg.template { background: rgba(150,150,150,.25); }
 .legend { font-size: 12.5px; opacity: .8; margin-top: 8px; }
+.neigh { width: 100%; font-size: 13.5px; border-collapse: collapse; }
+.neigh td { padding: 4px 8px; border-top: 1px solid rgba(128,128,128,.25); }
 .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin: 0 5px 0 12px;
             vertical-align: -1px; }
 """
@@ -95,6 +97,13 @@ def explanation_html(answer: DemoAnswer, show_writers: bool) -> str:
     return f'<div class="expl{" show" if show_writers else ""}">{spans}</div>{legend}'
 
 
+def neighbour_html(answer: DemoAnswer) -> str:
+    """The neighbours as a readable list: gallery captions are cut off at this width."""
+    rows = "".join(f"<tr><td><b>#{n.rank}</b></td><td>{html.escape(n.question)}</td>"
+                   f"<td>true answer <b>{html.escape(n.answer)}</b></td></tr>" for n in answer.neighbours)
+    return f'<table class="neigh">{rows}</table>'
+
+
 def neighbour_items(answer: DemoAnswer) -> list[tuple[str, str]]:
     return [(str(n.thumb), f"#{n.rank} · true answer {n.answer} · {n.question}")
             for n in answer.neighbours if n.thumb is not None]
@@ -129,7 +138,7 @@ def build_ui(demo: Demo) -> gr.Blocks:
         tile = demo.tile(answer.img_id)
         return (answer_html(answer), gr.update(open=False), truth_markdown(answer), tile,
                 heatmap_overlay(tile, answer.occlusion, alpha), explanation_html(answer, show_writers),
-                neighbour_items(answer), answer)
+                neighbour_items(answer), neighbour_html(answer), answer)
 
     def rewrite(answer: DemoAnswer | None, show_writers: bool) -> str:
         return explanation_html(answer, show_writers) if answer is not None else ""
@@ -161,7 +170,8 @@ def build_ui(demo: Demo) -> gr.Blocks:
                     show_writers = gr.Checkbox(label="Show who wrote what", value=False)
                     explanation_box = gr.HTML()
                     neighbours = gr.Gallery(label="The 5 most similar training cases, found after the model answered",
-                                            columns=5, height=260, allow_preview=True)
+                                            columns=5, height=180, allow_preview=True)
+                    neighbour_box = gr.HTML()
         with gr.Tab("About & limits"):
             gr.Markdown(ABOUT)
 
@@ -169,7 +179,7 @@ def build_ui(demo: Demo) -> gr.Blocks:
         split.change(tiles_for, split, [gallery, tile_ids, current_tile, question, tile_image])
         gallery.select(pick_tile, tile_ids, [current_tile, question, tile_image])
         outputs = [answer_box, truth_panel, truth_box, tile_image, map_image, explanation_box, neighbours,
-                   answer_state]
+                   neighbour_box, answer_state]
         ask_button.click(ask, [question, show_writers], outputs)
         show_writers.change(rewrite, [answer_state, show_writers], explanation_box)
     return ui
