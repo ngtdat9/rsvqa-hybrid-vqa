@@ -66,6 +66,8 @@ class DemoAnswer:
     neighbours: list[NeighbourCard]
     precomputed: bool
     seconds: dict[str, float] = field(default_factory=dict)
+    agree: int = 0                               # neighbours whose true answer is the model's (classification)
+    count_range: tuple[float, float] | None = None  # the neighbours' true counts (count questions)
 
 
 def pick_device() -> torch.device:
@@ -201,5 +203,6 @@ class Demo:
             answer=f.answer, confidence=f.confidence, truth=f.truth, correct=f.correct, warning=f.warning,
             strip=f.strip, text=explanation["text"],
             parts=split_parts(explanation["text"], explanation["source"], first_sentence(f), fixed_sentences(f)),
-            occlusion=occlusion, neighbours=cards, precomputed=precomputed, seconds=seconds)
+            occlusion=occlusion, neighbours=cards, precomputed=precomputed, seconds=seconds,
+            agree=f.agree, count_range=f.count_range)
 

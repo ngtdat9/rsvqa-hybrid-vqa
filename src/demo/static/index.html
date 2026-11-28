@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aerial VQA demo</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<div class="page">
+
+<header class="top">
+  <div class="brand">
+    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="9" stroke="#56B4E9" stroke-width="2"/><path d="M18 8v20M8 18h20" stroke="#56B4E9" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="18" r="5" stroke="#E69F00" stroke-width="2"/></svg>
+    <div>
+      <div class="brand-name">Aerial VQA</div>
+      <div class="muted small">Ask a question about an aerial tile. See the answer, what it depended on, and similar training cases.</div>
+    </div>
+  </div>
+  <div class="top-right">
+    <div class="seg" role="group" aria-label="Test set" id="split-toggle"></div>
+    <a href="#about" class="small">About &amp; limits</a>
+  </div>
+</header>
+
+<div class="layout">
+
+<aside class="col-left">
+  <section class="panel">
+    <div class="row-between">
+      <h2>1 · Pick a tile</h2>
+      <span class="muted xs" id="split-label"></span>
+    </div>
+    <div class="tile-grid" id="tile-grid"></div>
+  </section>
+
+  <section class="panel">
+    <h2>2 · Ask a question</h2>
+    <div class="muted xs">★ precomputed on the GPU · others run live here (about 5 s)</div>
+    <div class="q-list" id="q-list"></div>
+    <label for="more-q" class="xs muted">More questions on this tile</label>
+    <select id="more-q"></select>
+    <div class="divider"></div>
+    <label for="free" class="label">Or ask in your own words</label>
+    <form class="free-row" id="free-form">
+      <input id="free" type="text" maxlength="200" placeholder="e.g. how much land do buildings cover?" autocomplete="off">
+      <button type="submit" class="btn-secondary">Interpret</button>
+    </form>
+    <div class="note" id="interpret-note" hidden></div>
+    <button class="btn-primary" id="ask">Ask</button>
+  </section>
+</aside>
+
+<main class="col-mid">
+  <section class="panel">
+    <div class="row-between wrap">
+      <h2>What the answer depended on</h2>
+      <div class="seg dark" role="group" aria-label="Image view">
+        <button type="button" id="view-tile">Tile</button>
+        <button type="button" id="view-map">Occlusion map</button>
+      </div>
+    </div>
+    <div class="image-box">
+      <img id="main-image" alt="">
+      <span class="image-tag" id="image-tag"></span>
+      <div class="loading" id="loading" hidden><span class="spinner" aria-hidden="true"></span><span id="loading-text">Running live on this laptop…</span></div>
+    </div>
+    <div class="legend-row">
+      <div class="legend"><span>covering a cell changed the answer</span><span class="ramp" aria-hidden="true"></span><span>more</span></div>
+      <div class="muted xs">Shows what the answer depended on, not where objects are.</div>
+    </div>
+  </section>
+
+  <section class="panel" id="neighbours-panel" hidden>
+    <div class="row-between wrap">
+      <h2>5 most similar training cases</h2>
+      <span class="muted xs">found after the model answered · they did not cause the answer</span>
+    </div>
+    <div class="agree-row"><div class="dots" id="dots" aria-hidden="true"></div><span class="small" id="agree-text"></span></div>
+    <div class="n-grid" id="n-grid"></div>
+  </section>
+</main>
+
+<aside class="col-right">
+  <section class="panel" id="answer-panel">
+    <div class="eyebrow">Model answer</div>
+    <div class="answer-big" id="answer">Pick a tile and ask</div>
+    <div class="small soft" id="answer-q"></div>
+    <div class="conf" id="conf" hidden><div class="bar"><div id="conf-fill"></div></div><span class="small soft" id="conf-text"></span></div>
+    <div class="warn" id="warn" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#E69F00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 21h20L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg>
+      <div id="warn-text"></div>
+    </div>
+    <div class="ok" id="ok" hidden>No warning: the similar cases agree with this answer.</div>
+    <div class="muted xs" id="how"></div>
+    <button class="btn-outline" id="truth-btn" hidden>Reveal the true answer</button>
+    <div class="truth" id="truth" hidden>
+      <div class="muted xs">True answer</div>
+      <div class="truth-big" id="truth-answer"></div>
+      <div class="small" id="truth-verdict"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="explain-panel" hidden>
+    <div class="row-between">
+      <h2>Explanation</h2>
+      <button class="btn-pill" id="writers-btn" aria-pressed="false">Show who wrote what</button>
+    </div>
+    <p class="explanation" id="explanation"></p>
+    <div class="writers-legend" id="writers-legend" hidden></div>
+  </section>
+
+  <section class="panel stats" id="about"></section>
+  <section class="panel limits">
+    <h2>Limits</h2>
+    <ul>
+      <li>The warning is rare (1–12% of questions): no warning does not mean the answer is right.</li>
+      <li>Accuracy drops 13 points in a city the model never saw.</li>
+      <li>Only zero-shot CLIP was compared, not a CLIP fine-tuned on this data.</li>
+      <li>The explanations were not rated by people.</li>
+    </ul>
+  </section>
+</aside>
+
+</div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

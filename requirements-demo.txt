@@ -1,3 +1,5 @@
-# Extra for the local demo app (src/demo/app.py) on the laptop only; Colab does not need it.
+# Extra for the local demo app (src/demo/server.py) on the laptop only; Colab does not need it.
 -r requirements.txt
-gradio>=5,<6
+fastapi>=0.110,<1
+uvicorn>=0.29,<1
+httpx>=0.27,<1  # tests only (FastAPI TestClient)
