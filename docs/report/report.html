@@ -80,14 +80,14 @@
     <div class="eyebrow">Advanced Computer Vision + Big Data · Course project · Progress report</div>
     <h1>Explainable Visual Question Answering on Aerial Images</h1>
     <div class="sub">A hybrid CNN-Transformer model on RSVQA-HR, compared against zero-shot CLIP, with tested explanation maps and a retrieval-based (RAG) explanation layer. Weeks 1 to 6.</div>
-    <div class="meta"><b style="font-size:11pt;letter-spacing:.5pt">NGO THANH DAT</b><br>8 November 2026 · Code: github.com/ngtdat9/rsvqa-hybrid-vqa · Run reported: <code style="background:rgba(255,255,255,.15);color:#fff">hr_full_20261031-090319</code></div>
+    <div class="meta"><b style="font-size:11pt;letter-spacing:.5pt">NGO THANH DAT</b><br>8 November 2026, updated 29 November 2026 · Code: github.com/ngtdat9/rsvqa-hybrid-vqa · Run reported: <code style="background:rgba(255,255,255,.15);color:#fff">hr_full_20261031-090319</code></div>
   </div>
 
   <div class="kpis">
     <div class="kpi"><div class="v">90.2%</div><div class="l">test accuracy (yes/no, comparison, area); count error 0.91 objects</div></div>
     <div class="kpi"><div class="v">76.9%</div><div class="l">on Philadelphia, a city never seen in training</div></div>
     <div class="kpi"><div class="v">+40.8</div><div class="l">points above zero-shot CLIP on the test set</div></div>
-    <div class="kpi"><div class="v">3–4×</div><div class="l">more likely wrong when the RAG warning fires</div></div>
+    <div class="kpi"><div class="v">2.4–4×</div><div class="l">more likely wrong when the RAG warning fires</div></div>
   </div>
 
   <div class="tiles">
@@ -121,7 +121,7 @@
     <tr><td><b>Hybrid model</b></td><td>A small CNN turns the 512×512 tile into patches, a Transformer relates them, and the question’s words attend over them. Two heads: one picks an answer, one predicts a count.</td><td>90.2% accuracy and a count error of 0.91 on the test set; 76.9% and 4.90 on Philadelphia.</td></tr>
     <tr><td><b>CLIP baseline</b></td><td>A large general image-text model used with no training on this data.</td><td>Below even “always give the most common answer”. Our model leads by 40.8 points (test) and 21.9 (Philadelphia).</td></tr>
     <tr><td><b>Explanation maps (XAI)</b></td><td>Five ways to show which parts of the image an answer depended on, each tested by blanking those parts and rerunning the model.</td><td>Only <b>occlusion</b> passed every test, on both test sets. Attention maps and Grad-CAM failed.</td></tr>
-    <tr><td><b>RAG explanations</b></td><td>For each answer, find the 5 most similar training questions, show their true answers, and warn when they disagree. An LLM writes that part; code checks it.</td><td>The neighbours flag wrong answers better than random ones on every question type. A warned answer is 3–4× as likely to be wrong.</td></tr>
+    <tr><td><b>RAG explanations</b></td><td>For each answer, find the 5 most similar training questions, show their true answers, and warn when they disagree. An LLM writes that part; code checks it.</td><td>The neighbours flag wrong answers better than random ones on every question type. A warned answer is 2.4–4× as likely to be wrong.</td></tr>
   </table>
 
   <div class="box"><b>The three findings worth remembering</b>
@@ -132,7 +132,7 @@
   </ul></div>
 
   <div class="box warn"><b>What this report does not claim</b>
-  That the architecture beats a CLIP model fine-tuned on this data (only zero-shot CLIP was tested); that the maps point at the right object (the dataset has no object outlines); or that the RAG explanations help people (a blind rating was designed but not carried out).</div>
+  That the architecture beats a CLIP model fine-tuned on this data (only zero-shot CLIP was tested); that the maps point at the right object (the dataset has no object outlines); or that the RAG explanations help people (a blind rating was designed, then dropped).</div>
 
   <h3>How the work was done</h3>
   <ul>
@@ -439,7 +439,7 @@
   <p><b>Rule, fixed before any result:</b> a yes/no or area answer is warned when fewer than 3 of its 5 neighbours have it as their true answer; a count is warned when, rounded, it lies outside the neighbours’ range of true counts.</p>
   <figure class="narrow"><img src="CH/warning_rates.svg"><figcaption>How often the model is wrong when warned and when not, both test sets pooled (13,128 questions).</figcaption></figure>
   <div class="grid2">
-    <div class="box" style="margin-top:0"><b>When it warns, take it seriously</b>A warned answer is about 3–4× as likely to be wrong (count about 2.4×). This holds in both test sets.</div>
+    <div class="box" style="margin-top:0"><b>When it warns, take it seriously</b>A warned answer is 2.4–4× as likely to be wrong (count 2.4×, comparison 2.9×, presence 3.8×, area 4.0×). This holds in both test sets.</div>
     <div class="box warn" style="margin-top:0"><b>Silence is not a guarantee</b>It fires on only 1–12% of questions, so most wrong answers are not warned. Count almost never warns, because the neighbours’ range is usually wide.</div>
   </div>
 
@@ -463,7 +463,7 @@
   <ul style="margin:0">
     <li><b>Unanimous neighbours can back a wrong answer.</b> When all 5 share the model’s wrong answer, the paragraph makes it sound well supported.</li>
     <li><b>Some LLM statements are not checked</b>, such as arithmetic on the facts (“none of the similar cases has 4”).</li>
-    <li><b>Whether the explanations help people was not measured.</b> A blind rating (80 pairs, identical except for the neighbour paragraph, decision rule fixed in advance) was designed and generated but not carried out.</li>
+    <li><b>Whether the explanations help people was not measured.</b> A blind rating (80 pairs, identical except for the neighbour paragraph, decision rule fixed in advance) was designed and generated, then dropped; the report claims only the retrieval test and the warning statistics.</li>
   </ul></div>
 </section>
 
@@ -483,15 +483,16 @@
     <tr><td>RSVQA answers come from OpenStreetMap</td><td>Labels are generated automatically and can be wrong or out of date; accuracy is measured against them.</td></tr>
   </table>
 
-  <h3>Week 7: the demo app</h3>
+  <h3>Week 7: the demo app (built)</h3>
   <ul>
-    <li>A local web app that runs on a MacBook (M1, 8 GB): pick a tile, ask a question, see the answer, the occlusion map and the explanation.</li>
-    <li>A fixed set of demo tiles with pre-computed explanations, so the demo needs no GPU and no network; live LLM calls only for new questions, with the template as fallback.</li>
-    <li>Optional: rewriting free-form questions into the RSVQA question style, always showing the rewrite on screen.</li>
-    <li>Error analysis and ablations (for example, concat against cross-attention fusion), a backup demo video, and a short animation for the README.</li>
+    <li>A local web app (FastAPI and a static page, <code>python -m src.demo.server</code>) that runs on a MacBook (M1, 8 GB): pick a tile, ask a question, see the answer, the occlusion map, the 5 most similar training cases with thumbnails, the warning and the explanation, with a switch that shows who wrote each sentence.</li>
+    <li>20 demo tiles (10 test, 10 Philadelphia) with 2,001 questions, exported on Colab (71 MB). 80 showcase questions are pre-computed; any other question runs live on the laptop in about 5–7 s (answer and search, occlusion on the M1 GPU), so no GPU server is needed.</li>
+    <li>Free-form questions: the LLM picks one of the tile’s real questions (or none), code checks the pick, and the chosen question is shown before it is asked. A question typed exactly works offline.</li>
+    <li>Without network or a Groq key the app still runs: live explanations fall back to the template.</li>
+    <li>Still to do: a backup demo video and a short animation for the README. Error analysis and ablations (for example, concat against cross-attention fusion) were not done.</li>
   </ul>
   <h3>Week 8: final report and presentation</h3>
-  <p>Built from this document, with the demo, the error analysis and the limitations above.</p>
+  <p>Built from this document, with the demo and the limitations above.</p>
 </section>
 
 <!-- ============================== APPENDIX ============================== -->
