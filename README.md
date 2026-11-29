@@ -9,13 +9,18 @@ zero-shot CLIP, with explanation maps that were tested before being trusted, and
 
 ![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CNN%20%2B%20Transformer-EE4C2C?logo=pytorch&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-206%20passing-2ea44f)
-![Status](https://img.shields.io/badge/status-Weeks%201--6%20done-0072B2)
+![Tests](https://img.shields.io/badge/tests-226%20passing-2ea44f)
+![Status](https://img.shields.io/badge/status-Weeks%201--7%20done-0072B2)
 
 📄 **[Progress report (PDF, 17 pages)](reports/RSVQA_progress_report_weeks1-6.pdf)** ·
 📒 **[Full project log](docs/PROJECT_LOG.md)** (every run, table and decision)
 
 <img src="reports/figures/readme/key_results.png" alt="Key results: 90.2% test accuracy; 76.9% in Philadelphia, a city never seen in training; +40.8 points above zero-shot CLIP; answers are 2.4 to 4 times more likely wrong when the RAG warning fires" width="900">
+
+<img src="reports/figures/readme/demo.gif" alt="Demo: a question typed in plain words is mapped to a dataset question, answered live on a laptop (19 buildings) with a warning because similar training cases have 21 to 32, then the occlusion map and the explanation with code-written and LLM-written parts highlighted" width="900">
+
+*The local demo (sped up 3×): a typed question is mapped to a real one, answered live on a MacBook, warned, then
+shown with its occlusion map and who wrote each part of the explanation.*
 
 <img src="reports/figures/xai/followup_test_presence_yes_1.png" alt="One question, four explanation maps: the tile, then cross-attention, rollout, Grad-CAM and occlusion" width="900">
 
