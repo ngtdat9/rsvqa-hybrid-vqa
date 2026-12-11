@@ -1,0 +1,8 @@
+# Installed after the CPU build of torch/torchvision (see Dockerfile). Only what the demo imports.
+numpy==2.4.6
+pyyaml==6.0.3
+pillow==11.3.0
+matplotlib==3.11.2
+tqdm
+fastapi==0.163.2
+uvicorn==0.54.0

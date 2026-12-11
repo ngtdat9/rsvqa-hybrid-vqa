@@ -5,7 +5,7 @@ import pytest
 import torch
 from PIL import Image
 
-from src.demo.predict import Demo, heatmap_overlay, split_parts
+from src.demo.predict import OCCLUSION_FILE, Demo, heatmap_overlay, precompute_occlusion_maps, split_parts
 from tests.test_bundle import Echo, demo_settings, exported  # noqa: F401  (fixture)
 from tests.test_retrieval_index import rag_config, trained_run  # noqa: F401  (fixture)
 
@@ -78,3 +78,27 @@ def test_demo_refuses_an_index_from_another_bundle(exported, tmp_path):
     (other / "manifest.json").write_text(json.dumps({**manifest, "checkpoint": "something else"}))
     with pytest.raises(ValueError, match="not the index"):
         Demo(bundle, other, settings, device=torch.device("cpu"), use_llm=False)
+
+
+def test_precomputed_occlusion_maps_replace_the_live_ones(exported, tmp_path):
+    import shutil
+    bundle, index_dir, settings, _ = exported
+    copy = tmp_path / "bundle_copy"
+    shutil.copytree(bundle, copy)
+    demo = Demo(copy, index_dir, settings, device=torch.device("cpu"), use_llm=False)
+    assert demo.occlusion_maps is None
+    maps = precompute_occlusion_maps(demo)
+    assert maps.shape[0] == len(demo.records) and maps.dtype == np.float16
+    img_id, question = next(iter(demo.cache))
+    row = next(q["row"] for q in demo.questions(img_id) if q["question"] == question)
+    assert np.allclose(maps[row], demo.cache[(img_id, question)]["occlusion"], atol=1e-2)  # same map, float16
+
+    np.save(copy / OCCLUSION_FILE, maps)
+    cached = Demo(copy, index_dir, settings, device=torch.device("cpu"), use_llm=False)
+    del cached.cache[(img_id, question)]
+    live = cached.ask(row)
+    assert not live.precomputed and np.allclose(live.occlusion, maps[row].astype(np.float32))
+
+    np.save(copy / OCCLUSION_FILE, maps[:-1])  # a stale file (wrong number of questions) is refused
+    with pytest.raises(ValueError, match="recompute"):
+        Demo(copy, index_dir, settings, device=torch.device("cpu"), use_llm=False)

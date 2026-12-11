@@ -1,8 +1,9 @@
 """The Week 7 demo as a small local web app: a FastAPI server over ``predict.py`` and a static page.
 
     python -m src.demo.server [--config configs/hr_config.yaml] [--bundle DIR] [--index DIR] [--no-llm] [--port 7860]
+                              [--host 127.0.0.1]
 
-Serves http://127.0.0.1:7860 to this machine only. The page (``src/demo/static/``) is plain HTML, CSS
+Serves http://127.0.0.1:7860 to this machine only (the Hugging Face Space passes --host 0.0.0.0). The page (``src/demo/static/``) is plain HTML, CSS
 and JavaScript with no build step. Showcase questions come precomputed from the bundle; other questions
 run live here (about 5 s on an M1). With GROQ_API_KEY set, live questions get the LLM's neighbour
 paragraph and free-form questions can be mapped; without it, both fall back as the page says.
@@ -141,13 +142,14 @@ def _main() -> None:
     parser.add_argument("--index", type=Path, help="default: the config's demo_index_dir")
     parser.add_argument("--no-llm", action="store_true", help="template paragraphs, exact free-form matches only")
     parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--host", default="127.0.0.1", help="0.0.0.0 inside a container (Hugging Face Space)")
     args = parser.parse_args()
     config = yaml.safe_load(args.config.read_text())
     demo = Demo(args.bundle or Path(config["demo_bundle_dir"]), args.index or Path(config["demo_index_dir"]),
                 config, use_llm=not args.no_llm)
     print(f"Loaded {len(demo.tiles())} tiles on {demo.device.type}; LLM: {'on' if demo.client else 'off (template)'}")
     print(f"Open http://127.0.0.1:{args.port}")
-    uvicorn.run(create_app(demo), host="127.0.0.1", port=args.port, log_level="warning")
+    uvicorn.run(create_app(demo), host=args.host, port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

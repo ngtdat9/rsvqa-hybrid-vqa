@@ -19,6 +19,7 @@ from typing import Any
 
 import matplotlib
 import numpy as np
+from tqdm.auto import tqdm
 import torch
 from PIL import Image
 
@@ -98,6 +99,30 @@ def heatmap_overlay(tile: Image.Image, scores: np.ndarray, alpha: float) -> Imag
     return Image.fromarray(((1 - alpha) * base + alpha * cells).clip(0, 255).astype(np.uint8))
 
 
+OCCLUSION_FILE = "occlusion.npy"
+
+
+def load_occlusion_maps(bundle_dir: Path, n_records: int) -> np.ndarray | None:
+    """Occlusion maps [n_records, cells] precomputed for every demo question, if the bundle has them.
+
+    Live occlusion is 256 model runs per answer: seconds on a GPU, ~40 s on a small CPU server. The maps
+    are the same deterministic computation, done once ahead of time."""
+    path = bundle_dir / OCCLUSION_FILE
+    if not path.exists():
+        return None
+    maps = np.load(path)
+    if maps.shape[0] != n_records:
+        raise ValueError(f"{path} has {maps.shape[0]} maps for {n_records} demo questions: recompute it")
+    return maps
+
+
+def precompute_occlusion_maps(demo: "Demo") -> np.ndarray:
+    """The occlusion map of every demo question, as float16 [n_records, cells], for ``OCCLUSION_FILE``."""
+    maps = [occlusion_for(demo.model, demo.dataset, row, demo.device).cpu().numpy()
+            for row in tqdm(range(len(demo.records)), desc="occlusion")]
+    return np.stack(maps).astype(np.float16)
+
+
 class Demo:
     """Everything the app needs, loaded once."""
 
@@ -134,6 +159,7 @@ class Demo:
         self.index = RetrievalIndex(vectors, self.train.type_list(), self.config["rag_search_chunk_rows"])
         self.cache = {(item["img_id"], item["question"]): item
                       for item in json.loads((bundle_dir / "cache.json").read_text())}
+        self.occlusion_maps = load_occlusion_maps(bundle_dir, len(self.records))
         self.client = None
         if use_llm and os.environ.get(self.config["rag_llm_api_key_env"]):
             self.client = OpenAICompatibleClient(self.config)
@@ -184,7 +210,10 @@ class Demo:
                           "live")
         seconds["answer and search"] = time.monotonic() - started
         started = time.monotonic()
-        scores = occlusion_for(self.model, self.dataset, row, self.device)
+        if self.occlusion_maps is not None:  # precomputed for every question (scripts/precompute_occlusion.py)
+            scores = torch.from_numpy(self.occlusion_maps[row].astype(np.float32)).to(self.device)
+        else:
+            scores = occlusion_for(self.model, self.dataset, row, self.device)
         seconds["occlusion map"] = time.monotonic() - started
         facts = build_facts(self.model, self.dataset, record["split"], row, pool.prediction[0], pool.neighbours[0],
                             self.train, self.train_truths, self.config, self.device, scores=scores)
