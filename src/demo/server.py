@@ -55,7 +55,7 @@ def answer_json(demo: Demo, answer: DemoAnswer) -> dict[str, Any]:
     overlay = heatmap_overlay(demo.tile(answer.img_id), answer.occlusion, demo.config["demo_heatmap_alpha"])
     return {
         "img_id": answer.img_id, "split": answer.split, "question": answer.question, "qtype": answer.qtype,
-        "answer": answer.answer, "confidence": answer.confidence, "truth": answer.truth, "correct": answer.correct,
+        "answer": answer.answer, "confidence": answer.confidence,
         "warning": answer.warning, "strip": answer.strip, "agree": answer.agree,
         "count_range": list(answer.count_range) if answer.count_range else None,
         "min_agree": demo.config["rag_warning_min_agree"],

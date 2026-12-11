@@ -11,7 +11,7 @@ const WRITERS = {
 };
 
 const state = { meta: null, tiles: [], split: null, tile: null, questions: [], row: null,
-                answer: null, view: "map", revealed: false, writers: false, busy: false };
+                answer: null, view: "map", writers: false, busy: false };
 const $ = (id) => document.getElementById(id);
 
 function el(tag, props = {}, children = []) {
@@ -138,7 +138,6 @@ async function ask() {
   $("loading").hidden = false;
   try {
     state.answer = await api("/api/ask", { row: state.row });
-    state.revealed = false;
     renderAnswer();
   } catch (error) {
     $("answer").textContent = "Something went wrong";
@@ -181,27 +180,9 @@ function renderAnswer() {
   const timing = Object.entries(a.seconds).map(([name, s]) => `${name} ${s.toFixed(1)} s`).join(", ");
   $("how").textContent = (a.precomputed ? "Precomputed on the GPU." : `Computed live on this laptop${timing ? `: ${timing}` : ""}.`) +
     " No warning does not mean an answer is right.";
-  $("truth-btn").hidden = false;
-  renderTruth();
   renderImage();
   renderNeighbours();
   renderExplanation();
-}
-
-function renderTruth() {
-  const a = state.answer;
-  $("truth").hidden = !state.revealed;
-  $("truth-btn").textContent = state.revealed ? "Hide the true answer" : "Reveal the true answer";
-  if (!state.revealed) return;
-  $("truth-answer").textContent = a.qtype === "count" ? a.truth : short(a.truth);
-  const verdict = $("truth-verdict");
-  if (a.correct) {
-    verdict.className = "small right";
-    verdict.textContent = a.warning ? "The model was right, though the warning fired." : "The model was right.";
-  } else {
-    verdict.className = "small wrong";
-    verdict.textContent = a.warning ? "The model was wrong, and the warning caught it." : "The model was wrong, and no warning fired.";
-  }
 }
 
 function renderNeighbours() {
@@ -252,7 +233,6 @@ async function start() {
   $("more-q").addEventListener("change", (e) => { if (e.target.value !== "") pickRow(Number(e.target.value)); });
   $("view-map").addEventListener("click", () => { state.view = "map"; renderImage(); });
   $("view-tile").addEventListener("click", () => { state.view = "tile"; renderImage(); });
-  $("truth-btn").addEventListener("click", () => { state.revealed = !state.revealed; renderTruth(); });
   $("writers-btn").addEventListener("click", () => { state.writers = !state.writers; if (state.answer) renderExplanation(); });
   renderImage();
   await pickSplit(state.meta.splits[0]);

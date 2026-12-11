@@ -95,9 +95,6 @@ select, input[type=text] { width: 100%; min-height: 44px; background: var(--bg);
 .warn svg { flex: 0 0 auto; margin-top: 1px; }
 .warn strong { color: #FFC94D; }
 .ok { background: rgba(86,180,233,.08); border: 1px solid rgba(86,180,233,.30); border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--soft); }
-.truth { border-radius: 10px; background: var(--bg); border: 1px solid var(--line); padding: 12px; display: flex; flex-direction: column; gap: 6px; }
-.truth-big { font-family: var(--display); font-size: 22px; font-weight: 600; }
-.truth .wrong { color: var(--bad); } .truth .right { color: var(--accent-soft); }
 
 .explanation { margin: 0; font-size: 14.5px; line-height: 1.75; color: #D5DBE1; }
 .explanation.show .code { background: rgba(86,180,233,.22); border-radius: 3px; padding: 1px 2px; }
